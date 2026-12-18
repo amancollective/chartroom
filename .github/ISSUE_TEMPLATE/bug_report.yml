@@ -1,0 +1,33 @@
+name: Something's broken
+description: Chartroom isn't doing what it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you see instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - Importing a file
+        - How trades are paired
+        - The statistics
+        - Tags and notes
+        - Backup and restore
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: A few rows of your file
+      description: Paste the header row and two or three rows, with account numbers and anything personal removed. Remove anything private first.
+  - type: input
+    id: setup
+    attributes:
+      label: Browser, device or system
+      placeholder: e.g. Chrome on Windows, Safari on iPhone

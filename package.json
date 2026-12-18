@@ -1,0 +1,32 @@
+{
+  "name": "chartroom",
+  "version": "1.0.0",
+  "description": "A private trading journal that runs in your browser. Import your trades, tag them, and see what actually makes you money.",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "author": "Aman Dudeja (https://amandudeja.com)",
+  "homepage": "https://github.com/amancollective/chartroom",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amancollective/chartroom.git"
+  },
+  "bugs": {
+    "url": "https://github.com/amancollective/chartroom/issues"
+  },
+  "keywords": [
+    "trading-journal",
+    "trading",
+    "day-trading",
+    "pnl",
+    "analytics",
+    "privacy"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "test": "node --test"
+  }
+}

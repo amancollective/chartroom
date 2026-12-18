@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chartroom: a private trading journal</title>
+  <meta name="description" content="Import your trades, tag them, and see what actually makes you money. A trading journal that keeps everything in your browser.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0F1720">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <img src="logo.svg" alt="Chartroom" class="logo" width="200" height="47">
+    <nav class="tabs" aria-label="Sections">
+      <button type="button" data-view="review" aria-current="page">Review</button>
+      <button type="button" data-view="trades">Trades</button>
+      <button type="button" data-view="import">Import</button>
+      <button type="button" data-view="settings">Settings</button>
+    </nav>
+  </header>
+
+  <div class="banner" id="demo-banner" hidden>
+    <p>You’re looking at <strong>sample trades</strong>. Import your own and they’ll replace these.</p>
+    <button type="button" class="btn small ghost" id="clear-demo">Remove sample trades</button>
+  </div>
+
+  <main id="main">
+    <!-- Review -->
+    <section id="view-review" class="view" aria-labelledby="h-review">
+      <h1 id="h-review" class="sr">Review</h1>
+      <div class="empty" id="review-empty" hidden>
+        <h2>Your journal is empty</h2>
+        <p>Import a trade history file from your broker, or look around with sample trades first.</p>
+        <div class="row">
+          <button type="button" class="btn" data-go="import">Import trades</button>
+          <button type="button" class="btn ghost" id="load-demo">Try sample trades</button>
+        </div>
+      </div>
+      <div id="review-body">
+        <form class="filters" data-filters aria-label="Filter trades"></form>
+        <div class="tiles" id="tiles"></div>
+        <div class="card">
+          <h2>Equity curve</h2>
+          <div id="equity" class="chart-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2>What works, and what doesn’t</h2>
+            <label>Group by <select id="group-by"></select></label>
+          </div>
+          <div id="bars" class="chart-wrap"></div>
+          <div class="table-wrap"><table class="table" id="group-table"></table></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2 id="cal-title">Calendar</h2>
+            <div class="row">
+              <button type="button" class="btn small ghost" id="cal-prev" aria-label="Previous month">‹</button>
+              <button type="button" class="btn small ghost" id="cal-next" aria-label="Next month">›</button>
+            </div>
+          </div>
+          <div class="calendar" id="calendar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trades -->
+    <section id="view-trades" class="view" hidden aria-labelledby="h-trades">
+      <h1 id="h-trades" class="sr">Trades</h1>
+      <form class="filters" data-filters aria-label="Filter trades"></form>
+      <p class="muted" id="trade-count"></p>
+      <div class="table-wrap"><table class="table trades" id="trade-table"></table></div>
+    </section>
+
+    <!-- Import -->
+    <section id="view-import" class="view" hidden aria-labelledby="h-import">
+      <h1 id="h-import" class="sr">Import</h1>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-describedby="drop-help">
+        <input type="file" id="pick" accept=".csv,.txt,.tsv,text/csv" multiple hidden>
+        <p class="drop-title">Drop your trade history here</p>
+        <p class="drop-sub" id="drop-help">A CSV file of fills (executions) from your broker or platform. Each row is one buy or sell.</p>
+        <button type="button" class="btn" id="choose">Choose a file</button>
+        <p class="privacy">Your trades never leave this browser. Nothing is uploaded.</p>
+      </div>
+      <div id="mapper" hidden></div>
+      <div id="import-result" role="status" aria-live="polite"></div>
+      <details class="help">
+        <summary>How do I get this file from my broker?</summary>
+        <p>Look for a page called <em>Trade history</em>, <em>Executions</em>, <em>Order history</em> or <em>Activity</em>, choose a date range, and download it as CSV. Chartroom needs one row per fill with the symbol, buy or sell, quantity, price and time. If your broker only gives a quantity with a minus sign for sells, that works too.</p>
+        <p>Chartroom reads the columns by name. If it can’t tell which column is which, it asks you once, and you can pick them yourself.</p>
+      </details>
+    </section>
+
+    <!-- Settings -->
+    <section id="view-settings" class="view" hidden aria-labelledby="h-settings">
+      <h1 id="h-settings" class="sr">Settings</h1>
+      <div class="card">
+        <h2>Display</h2>
+        <div class="grid2">
+          <label>Currency symbol <input id="set-currency" maxlength="4" size="4"></label>
+          <label>Dates like 03/05 mean
+            <select id="set-order"><option value="mdy">March 5 (month first)</option><option value="dmy">3 May (day first)</option></select>
+          </label>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Contract sizes</h2>
+        <p class="muted">For futures and options, one point is worth more than one unit of money. Add each symbol’s multiplier, for example 50 for ES or 100 for stock options. Results update straight away.</p>
+        <ul class="mults" id="mults"></ul>
+        <form class="row" id="mult-form">
+          <label>Symbol <input id="mult-sym" size="10" required></label>
+          <label>Multiplier <input id="mult-val" type="number" min="0.0001" step="any" size="8" required></label>
+          <button class="btn small" type="submit">Add</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Backup</h2>
+        <p class="muted">Your journal is kept in this browser only. Save a backup file now and then, and to move to another computer or browser.</p>
+        <div class="row">
+          <button type="button" class="btn" id="backup">Save a backup</button>
+          <button type="button" class="btn ghost" id="restore-btn">Restore from a backup</button>
+          <input type="file" id="restore" accept=".json,application/json" hidden>
+        </div>
+        <p id="backup-status" role="status" aria-live="polite" class="muted"></p>
+      </div>
+      <div class="card">
+        <h2>Imports</h2>
+        <ul class="imports" id="imports"></ul>
+      </div>
+      <div class="card danger">
+        <h2>Start over</h2>
+        <p class="muted">Deletes every trade, note and tag from this browser. Save a backup first if you might want them back.</p>
+        <button type="button" class="btn bad" id="wipe">Delete everything</button>
+        <div id="wipe-confirm" hidden class="row">
+          <strong>Delete your whole journal?</strong>
+          <button type="button" class="btn bad" id="wipe-yes">Yes, delete it</button>
+          <button type="button" class="btn ghost" id="wipe-no">Keep it</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="trade-dialog" aria-labelledby="td-title">
+    <div class="dialog">
+      <div class="dialog-head">
+        <h2 id="td-title"></h2>
+        <button type="button" class="link" id="td-close">Close</button>
+      </div>
+      <div class="dialog-body" id="td-body"></div>
+    </div>
+  </dialog>
+
+  <footer class="foot">
+    <p>Chartroom is free and open source. <a href="https://github.com/amancollective/chartroom">Source code</a> · Made by <a href="https://amandudeja.com">Aman Dudeja</a></p>
+  </footer>
+</body>
+</html>

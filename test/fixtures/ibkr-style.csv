@@ -1,0 +1,4 @@
+Trades,Header,Account,Symbol,Date/Time,Quantity,T. Price,Comm/Fee
+Trades,Data,U0000000,ES,"2026-03-03, 09:35:00",2,5100.25,-4.20
+Trades,Data,U0000000,ES,"2026-03-03, 09:52:30",-3,5104.50,-6.30
+Trades,Data,U0000000,ES,"2026-03-03, 10:20:00",1,5101.00,-2.10
