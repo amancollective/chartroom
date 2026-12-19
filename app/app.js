@@ -7,6 +7,9 @@ import * as fmt from './lib/format.js';
 import * as store from './lib/store.js';
 import { demoJournal } from './lib/demo.js';
 
+// Like replaceChildren, but skips null and false, which replaceChildren would show as text.
+const fillIn = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false));
+
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
@@ -65,7 +68,7 @@ function renderFilters() {
   const symbols = [...new Set(trades.map((t) => t.symbol))].sort();
   const tags = store.allTags(journal);
   for (const form of $$('[data-filters]')) {
-    form.replaceChildren(
+    fillIn(form, 
       h('label', {}, 'From', h('input', { type: 'date', name: 'from', value: filters.from || '' })),
       h('label', {}, 'To', h('input', { type: 'date', name: 'to', value: filters.to || '' })),
       h('label', {}, 'Symbol', h('select', { name: 'symbol' }, h('option', { value: '' }, 'All'),
@@ -103,7 +106,7 @@ function renderReview() {
   const list = filtered();
   const s = summary(list, journal.notes);
   const c = cur();
-  $('#tiles').replaceChildren(
+  fillIn($('#tiles'), 
     tile('Net result', fmt.money(s.net, c), resultClass(s.net), `after ${fmt.money(s.fees, c, { sign: false })} fees`),
     tile('Trades', String(s.trades), '', `${s.wins} won · ${s.losses} lost${s.breakeven ? ` · ${s.breakeven} even` : ''}`),
     tile('Win rate', s.trades ? fmt.percent(s.winRate) : '—'),
@@ -125,7 +128,7 @@ function renderReview() {
   sel.value = groupBy;
   const rows = breakdown(list, groupBy, journal.notes);
   $('#bars').innerHTML = barChart(rows.slice(0, 24), { currency: c });
-  $('#group-table').replaceChildren(
+  fillIn($('#group-table'), 
     h('thead', {}, h('tr', {}, h('th', {}, GROUPS[groupBy].label), h('th', { class: 'num' }, 'Trades'), h('th', { class: 'num' }, 'Win rate'),
       h('th', { class: 'num' }, 'Per trade'), h('th', { class: 'num' }, 'Profit factor'), h('th', { class: 'num' }, 'Net'))),
     h('tbody', {}, rows.map((r) => h('tr', {}, h('td', {}, r.key), h('td', { class: 'num' }, String(r.trades)), h('td', { class: 'num' }, fmt.percent(r.winRate)),
@@ -154,7 +157,7 @@ function renderCalendar(list) {
       h('span', { class: 'n' }, String(d)),
       v ? h('span', { class: `p ${resultClass(v.net)}`, title: `${v.trades} trade${v.trades === 1 ? '' : 's'}` }, fmt.money(v.net, cur()).replace(/\.\d\d$/, '')) : null));
   }
-  $('#calendar').replaceChildren(...cells);
+  fillIn($('#calendar'), ...cells);
   const step = (n) => { const d = new Date(Date.UTC(y, m - 1 + n, 1)); calMonth = d.toISOString().slice(0, 7); renderCalendar(list); };
   $('#cal-prev').onclick = () => step(-1);
   $('#cal-next').onclick = () => step(1);
@@ -169,7 +172,7 @@ function renderTrades() {
     ? `${list.length} trade${list.length === 1 ? '' : 's'}. Select one to add tags, a note or the amount you risked.`
     : 'No trades yet. Import a file to get started.';
   const shown = list.slice(0, 1000);
-  $('#trade-table').replaceChildren(
+  fillIn($('#trade-table'), 
     h('thead', {}, h('tr', {}, ['Opened', 'Symbol', 'Side', 'Qty', 'Entry', 'Exit', 'Held', 'Net', 'R', 'Tags'].map((t, i) => h('th', { class: [3, 4, 5, 7, 8].includes(i) ? 'num' : '' }, t)))),
     h('tbody', {}, shown.map((t) => {
       const r = rMultiple(t, journal.notes);
@@ -211,7 +214,7 @@ function openTrade(t) {
   const text = h('textarea', { placeholder: 'Why you took it, how you managed it, what you’d do again.' }, note.note || '');
   text.addEventListener('change', () => save({ note: text.value }));
   const r = rMultiple(t, journal.notes);
-  $('#td-body').replaceChildren(
+  fillIn($('#td-body'), 
     h('dl', { class: 'facts' },
       [['Result', t.open ? 'Still open' : fmt.money(t.net, c)], ['Gross', fmt.money(t.gross, c)], ['Fees', fmt.money(t.fees, c, { sign: false })],
         ['Quantity', fmt.qty(t.qty)], ['Entry', fmt.price(t.entryPrice)], ['Exit', fmt.price(t.exitPrice)],
@@ -244,9 +247,9 @@ async function readFiles(files) {
   if (!file) return;
   const text = await file.text();
   const rows = parseCSV(text);
-  $('#import-result').replaceChildren();
+  fillIn($('#import-result'));
   if (rows.length < 2) {
-    $('#import-result').replaceChildren(h('p', { class: 'note bad' }, `${file.name} doesn’t look like a CSV file with trades in it. Download your trade history as CSV and try again.`));
+    fillIn($('#import-result'), h('p', { class: 'note bad' }, `${file.name} doesn’t look like a CSV file with trades in it. Download your trade history as CSV and try again.`));
     return;
   }
   const headerRow = findHeader(rows);
@@ -268,7 +271,7 @@ function renderMapper() {
   const btn = h('button', { type: 'button', class: 'btn', disabled: !result.fills.length }, result.fills.length ? `Import ${result.fills.length} fills` : 'Import');
   btn.addEventListener('click', () => doImport(result.fills));
   box.hidden = false;
-  box.replaceChildren(h('div', { class: 'card mapper' },
+  fillIn(box, h('div', { class: 'card mapper' },
     h('h2', {}, `Check the columns in ${pending.name}`),
     h('p', { class: 'muted' }, 'Chartroom picked these by their names. Change any that are wrong; the preview below updates as you go.'),
     h('div', { class: 'grid' }, FIELDS.map(field),
@@ -309,7 +312,7 @@ function doImport(fills) {
   pending = null;
   fresh(next);
   const t = buildTrades(all);
-  $('#import-result').replaceChildren(h('p', { class: 'note' },
+  fillIn($('#import-result'), h('p', { class: 'note' },
     `Added ${added} fill${added === 1 ? '' : 's'} from ${name}`, duplicates ? `, skipping ${duplicates} already in your journal` : '',
     `. You now have ${plural(t.filter((x) => !x.open).length, 'closed trade')}`, t.some((x) => x.open) ? ` and ${t.filter((x) => x.open).length} still open` : '', '. ',
     h('button', { type: 'button', class: 'link', onclick: () => show('review') }, 'See your review')));
@@ -332,10 +335,10 @@ function renderSettings() {
   $('#set-currency').value = journal.settings.currency;
   $('#set-order').value = journal.settings.order;
   const m = journal.settings.multipliers;
-  $('#mults').replaceChildren(...(Object.keys(m).length ? Object.entries(m).map(([s, v]) => h('li', {}, h('strong', {}, s), `× ${v}`,
+  fillIn($('#mults'), ...(Object.keys(m).length ? Object.entries(m).map(([s, v]) => h('li', {}, h('strong', {}, s), `× ${v}`,
     h('button', { type: 'button', class: 'link', onclick: () => commit(store.setMultiplier(journal, s, 1)) }, `Remove ${s}`)))
     : [h('li', { class: 'muted' }, 'None yet. Shares and crypto don’t need one.')]));
-  $('#imports').replaceChildren(...(journal.imports.length ? journal.imports.slice().reverse().map((i) => h('li', {},
+  fillIn($('#imports'), ...(journal.imports.length ? journal.imports.slice().reverse().map((i) => h('li', {},
     h('span', {}, i.name), h('span', { class: 'muted' }, `${i.added} fills${i.at ? `, ${fmt.date(i.at)}` : ''}`)))
     : [h('li', { class: 'muted' }, 'Nothing imported yet.')]));
 }
